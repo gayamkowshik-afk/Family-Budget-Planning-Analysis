@@ -1,0 +1,18 @@
+# Render Blueprint: "New + > Blueprint" and pick this repo. One service = API + website + demo data.
+# (Prefer clicking through the dashboard instead? See the README: Root Directory = backend.)
+services:
+  - type: web
+    name: familyfinance-pro
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL          # remove this block to run on SQLite (data resets when the free service sleeps)
+        fromDatabase: {name: familyfinance-db, property: connectionString}
+databases:
+  - name: familyfinance-db
+    plan: free

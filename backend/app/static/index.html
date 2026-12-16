@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Recruiter note: the website. It is served by the same FastAPI process as the API (same origin, no
+     CORS or URL settings), and every number on screen comes from a real endpoint. Plain HTML/CSS/JS
+     on purpose: no build step, so deploying the backend deploys the site. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f7a5c">
+<title>FamilyFinance Pro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f7a5c'/%3E%3Cpath d='M18 44V26m10 18V18m10 26V32m10 12V22' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f2;--card:#fff;--ink:#14302a;--mut:#5d6f69;--line:#dbe3de;--acc:#0f7a5c;--acc2:#e8a317;--bad:#c2410c;--kid:#4338ca}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1714;--card:#14241e;--ink:#e6f0ec;--mut:#9bb0a8;--line:#26403a;--acc:#3ccf9f;--acc2:#f5bf4a;--bad:#fb923c;--kid:#a5b4fc;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:18px 20px 0;max-width:1000px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{margin:0;font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+header p{margin:2px 0 12px;color:var(--mut)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:14px 20px 60px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.gap{margin-top:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+h2{font-size:1.05rem;margin:0 0 10px}.big{font-size:2.3rem;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.m{color:var(--mut);font-size:.88rem}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--acc)}.bar i.o{background:var(--bad)}
+input,select,button.b{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+button.b{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer;font-weight:600}
+button.b.g{background:none;color:var(--ink);border-color:var(--line)}button.b:disabled{opacity:.55;cursor:wait}
+button.link{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit;text-decoration:underline;padding:6px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+label.chk{display:flex;gap:6px;align-items:center}label.chk input{padding:0}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.78rem;border:1px solid var(--line)}
+.buy{background:var(--acc);color:#fff;border-color:var(--acc)}.wait{background:var(--acc2);color:#222;border-color:var(--acc2)}.warn{color:var(--bad);border-color:var(--bad)}
+.kid{color:var(--kid)}.pos{color:var(--acc);font-weight:600}
+#t{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+#t.err{background:var(--bad);color:#fff}
+.login{max-width:420px;margin:8vh auto 0}.login form{flex-direction:column;align-items:stretch}
+.spin{color:var(--mut);padding:30px 0;text-align:center}
+svg{display:block}
+</style></head><body>
+<header id="hd"></header><main id="v"></main><div id="t" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>"₹"+Math.round(n||0).toLocaleString("en-IN"),sum=a=>a.reduce((x,y)=>x+y,0);
+const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
+const CATS=["Groceries","Vegetables","Dining","Transport","Utilities","Rent","Education","Health","Entertainment","Shopping","Others"];
+const TABS=["Dashboard","Transactions","Budgets","Smart buy","Kids"];
+const ADVICE={buy_now:["Buy now","buy"],stock_up:["Stock up","buy"],wait:["Wait","wait"],fair_price:["Fair price",""]};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return this["_"+k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}this["_"+k]=v},del(k){try{localStorage.removeItem(k)}catch(e){}delete this["_"+k]}};
+let token=store.get("ffp_token")||"",tab=store.get("ffp_tab")||"Dashboard",month="",who=store.get("ffp_who")||"";
+if(!TABS.includes(tab))tab="Dashboard";
+
+function toast(m,bad){const t=$("t");t.textContent=m;t.className=bad?"err":"";t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3600)}
+function nice(d){if(Array.isArray(d))return d.map(x=>(x.loc?x.loc.slice(1).join(".")+": ":"")+x.msg).join("; ");return typeof d==="string"?d:"Something went wrong."}
+async function api(path,o={}){
+  const h={...(o.headers||{})};if(token)h.Authorization="Bearer "+token;
+  let r;try{r=await fetch(path,{...o,headers:h})}catch(e){throw new Error("Cannot reach the server. If it was asleep, wait a few seconds and retry.")}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(r.status===401&&token&&!path.startsWith("/auth/")){logout(true);throw new Error("Session expired. Please log in again.")}
+  if(!r.ok)throw new Error(nice(j&&j.detail));return j}
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+const guard=fn=>async function(e){if(e&&e.preventDefault)e.preventDefault();const f=e&&e.target,btn=f&&f.querySelector&&f.querySelector("button");
+  if(btn)btn.disabled=true;try{await fn(e)}catch(x){toast(x.message,true)}finally{if(btn)btn.disabled=false}};
+
+// ---------- auth ----------
+function logout(silent){token="";store.del("ffp_token");if(!silent)toast("Logged out");draw()}
+async function doLogin(email,pw){
+  const j=await api("/auth/login",{method:"POST",body:new URLSearchParams({username:email,password:pw})});
+  token=j.access_token;who=email;store.set("ffp_token",token);store.set("ffp_who",email);draw()}
+const login=guard(e=>doLogin(e.target.em.value.trim(),e.target.pw.value));
+const demo=guard(()=>doLogin("demo@familyfinance.dev","demo1234"));
+const register=guard(async e=>{const f=e.target;await post("/auth/register",{name:f.nm.value.trim(),email:f.em.value.trim(),password:f.pw.value});await doLogin(f.em.value.trim(),f.pw.value);toast("Welcome! Load sample data to explore, or add your own spends.")});
+let signup=false;const flip=()=>{signup=!signup;draw()};
+function loginView(){return`<div class="c login"><h2>${signup?"Create your family space":"Log in"}</h2>
+ <form onsubmit="${signup?"register":"login"}(event)">${signup?'<input name="nm" placeholder="Your name" autocomplete="name" required>':""}
+ <input name="em" type="email" placeholder="Email" autocomplete="email" value="${signup?"":"demo@familyfinance.dev"}" required>
+ <input name="pw" type="password" placeholder="Password${signup?" (8+ characters)":""}" minlength="${signup?8:1}" autocomplete="${signup?"new-password":"current-password"}" value="${signup?"":"demo1234"}" required>
+ <button class="b">${signup?"Create account":"Log in"}</button></form>
+ ${signup?"":'<button class="b g" style="width:100%" onclick="demo(event)">Try the demo family (a year of sample data)</button>'}
+ <p class="m" style="text-align:center"><button class="link" onclick="flip()">${signup?"I already have an account":"Create a new account"}</button></p></div>`}
+
+// ---------- shared bits ----------
+function spark(s,w=120,h=32){if(!s||s.length<2)return"";const mn=Math.min(...s),mx=Math.max(...s);
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="30 day price trend"><polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="${s.map((v,i)=>(i/(s.length-1)*w).toFixed(1)+","+(h-3-(v-mn)/(mx-mn||1)*(h-6)).toFixed(1)).join(" ")}"/></svg>`}
+const bar=(v,l)=>`<div class="bar"><i class="${l&&v>l?"o":""}" style="width:${Math.min(100,l?v/l*100:0)}%"></i></div>`;
+const empty=`<div class="c"><h2>No data yet</h2><p class="m">Add a transaction, upload a bank statement, or load sample data to see insights.</p><button class="b" onclick="sample(event)">Load sample data</button></div>`;
+const sample=guard(async()=>{const r=await post("/transactions/load-sample",{});toast(r.added+" sample transactions added");draw()});
+
+// ---------- views (each returns HTML after fetching what it needs) ----------
+const V={
+async Dashboard(){
+  const q=month?"?month="+month:"";
+  const [s,h,bs,an,rc]=await Promise.all([api("/analytics/summary"+q),api("/analytics/health-score"+q),api("/budgets/status"+q),api("/analytics/anomalies"),api("/analytics/recurring")]);
+  const m=s.month,rate=s.savings_rate_pct,cats=Object.entries(s.by_category),top=cats[0]?cats[0][1]:1;
+  if(!cats.length&&!s.income&&!month){const t=await api("/transactions?limit=1");if(!t.length)return empty}
+  return`<div class="row" style="margin-bottom:10px"><span class="m">Showing</span><input type="month" value="${esc(m)}" onchange="month=this.value;draw()" aria-label="Month"></div>
+  <div class="grid"><div class="c"><div class="m">Spent</div><div class="big">${inr(s.spent)}</div><div class="m">Income ${inr(s.income)}</div></div>
+  <div class="c"><div class="m">Savings rate</div><div class="big" style="color:${rate==null?"inherit":rate<20?"var(--bad)":"var(--acc)"}">${rate==null?"n/a":Math.round(rate)+"%"}</div><div class="m">${rate==null?"No income recorded this month.":rate<20?"Below the 20% saving target.":"At or above the 20% saving target."}</div></div>
+  <div class="c"><div class="m">Household health score</div><div class="big">${h.score}<span class="m">/100</span></div><div class="m">${h.over_budget.length?"Over budget: "+h.over_budget.map(esc).join(", "):"No category over budget."}</div></div>
+  <div class="c"><div class="m">Needs share of spending</div><div class="big">${s.needs_pct_of_spend==null?"n/a":Math.round(s.needs_pct_of_spend)+"%"}</div><div class="m">50/30/20 guide: needs near 50%, wants near 30%, savings 20%.</div></div></div>
+  <div class="grid gap"><div class="c"><h2>Budget vs actual</h2>${bs.length?bs.map(b=>`<div class="row"><span>${esc(b.category)}</span><span class="m">${inr(b.spent)} of ${inr(b.limit)}</span></div>${bar(b.spent,b.limit)}`).join(""):'<p class="m">Set budgets in the Budgets tab.</p>'}</div>
+  <div class="c"><h2>Where the money went</h2>${cats.length?cats.map(([c,v])=>`<div class="row"><span>${esc(c)}</span><span class="m">${inr(v)}</span></div><div class="bar"><i style="width:${v/top*100}%"></i></div>`).join(""):'<p class="m">No spending in this month.</p>'}</div></div>
+  <div class="grid gap"><div class="c"><h2>Unusual spends</h2>${an.length?an.slice(0,8).map(x=>`<div class="row"><span>${esc(x.description)}<br><span class="m">${esc(x.date)} · ${esc(x.category)} · ${x.z_score}σ above normal</span></span><b>${inr(x.amount)}</b></div>`).join('<hr style="border:0;border-top:1px solid var(--line)">'):'<p class="m">Nothing unusual found.</p>'}</div>
+  <div class="c"><h2>Recurring payments</h2>${rc.length?rc.slice(0,10).map(x=>`<div class="row"><span>${esc(x.merchant)}</span><span class="m">${inr(x.typical_amount)} · ${x.months_seen} months</span></div>`).join(""):'<p class="m">None detected yet (needs 3+ months of history).</p>'}</div></div>`},
+
+async Transactions(){
+  const tx=await api("/transactions?limit=100");
+  return`<div class="c"><h2>Add a transaction</h2><form onsubmit="addTx(event)"><input type="date" name="date" value="${today()}" required><input name="description" placeholder="What did you pay for?" required maxlength="300"><input name="amount" type="number" min="1" step="any" placeholder="Amount ₹" required>
+  <select name="category"><option value="">Auto category</option>${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input name="txn_ref" placeholder="Transaction ID (optional)"><label class="chk"><input type="checkbox" name="income"> Income</label><button class="b">Save</button></form></div>
+  <div class="grid gap"><div class="c"><h2>Upload a bank statement</h2><p class="m">CSV with columns like date, description, amount. Try <a href="/sample_statement.csv" download>the sample file</a>.</p><input type="file" accept=".csv,.txt" onchange="upload(this)"></div>
+  <div class="c"><h2>Verify a payment</h2><p class="m">Demo gateway: use a saved transaction ID and the OTP 123456.</p><form onsubmit="verify(event)"><input name="txn_ref" placeholder="Transaction ID" required><input name="otp" placeholder="OTP" inputmode="numeric" required><button class="b">Verify</button></form></div></div>
+  <div class="c tw gap"><div class="row"><h2>Latest transactions</h2><button class="b g" onclick="sample(event)">Add sample data</button></div>${tx.length?`<table><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Status</th></tr>${tx.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.description)}</td><td>${esc(x.category)}${x.confidence<.6?' <span class="tag warn" title="Low confidence, please check">check</span>':""}</td><td class="${x.category==="Income"?"pos":""}">${x.category==="Income"?"+":""}${inr(x.amount)}</td><td><span class="tag">${x.verified?"Verified":"Unverified"}</span></td></tr>`).join("")}</table>`:'<p class="m">Nothing here yet.</p>'}</div>`},
+
+async Budgets(){
+  const bs=await api("/budgets/status"+(month?"?month="+month:"")),have=bs.map(b=>b.category),more=CATS.filter(c=>!have.includes(c));
+  return`<div class="c"><h2>Monthly budget by category</h2><p class="m">Changes save automatically and feed the dashboard and health score.</p>${bs.map(b=>`<div class="row" style="margin-top:8px"><label for="b_${esc(b.category)}">${esc(b.category)}</label><span><span class="m">spent ${inr(b.spent)} · </span><input id="b_${esc(b.category)}" type="number" min="0" value="${b.limit}" onchange="setBudget('${esc(b.category)}',this.value)" style="width:110px"></span></div>${bar(b.spent,b.limit)}`).join("")}
+  ${more.length?`<form onsubmit="addBudget(event)"><select name="category">${more.map(c=>`<option>${c}</option>`).join("")}</select><input name="limit" type="number" min="0" placeholder="Limit ₹" required><button class="b g">Add category budget</button></form>`:""}</div>`},
+
+async"Smart buy"(){
+  const recs=await api("/recommendations");
+  if(!recs.length)return`<div class="c"><h2>No price history yet</h2><p class="m">Price advice needs about two weeks of price data for each item.</p></div>`;
+  const due=recs.filter(r=>r.action==="buy_now"||r.action==="stock_up"||(r.next_purchase_in_days!=null&&r.next_purchase_in_days<=7)),basket=(due.length?due:recs).map(r=>r.product);
+  let cmp="";try{const c=await api("/stores/compare?products="+encodeURIComponent(basket.join(",")));
+    cmp=`<div class="c"><h2>Best store for your next basket</h2><p class="m">Basket: ${basket.map(esc).join(", ")} (1 kg or 1 L each, delivery fee included)</p>${c.stores.map((s,i)=>`<div class="row"><span>${esc(s.store)}${i?"":' <span class="tag buy">Cheapest</span>'}</span><b>${inr(s.basket_cost)}</b></div>`).join("")}</div>`}catch(e){}
+  return cmp+`<div class="c tw gap"><h2>What to buy and when</h2><p class="m">Based on your buying rhythm, recent prices and a 7-day forecast. Price data here is synthetic; crowdsourced and government mandi prices plug into the same endpoints.</p>
+  <table><tr><th>Item</th><th>Today / kg·L</th><th>30 days</th><th>Next purchase</th><th>Advice</th></tr>${recs.map(r=>{const a=ADVICE[r.action]||[r.action,""],d=r.next_purchase_in_days;
+  return`<tr><td style="text-transform:capitalize">${esc(r.product)}</td><td>${inr(r.price_today)}</td><td>${spark(r.trend)}</td><td>${d==null?"No history":d<=0?"Due now":"In "+d+" days"}</td><td><span class="tag ${a[1]}">${a[0]}</span> <span class="m">${esc(r.reason)}</span></td></tr>`}).join("")}</table></div>`},
+
+async Kids(){
+  const ks=await api("/children");
+  return`<div class="c"><h2 class="kid">Family Money Teacher</h2><p class="m">Everything here is visible to your child. They know what you can see, and that is part of the lesson. A wallet needs your consent <i>and</i> your child's agreement.</p>
+  <form onsubmit="addKid(event)"><input name="name" placeholder="Child's name" required><input name="allowance" type="number" min="0" placeholder="Monthly allowance ₹" required><label class="chk m"><input type="checkbox" name="pc" required> I consent as parent</label><label class="chk m"><input type="checkbox" name="ca" required> My child agrees</label><button class="b">Create wallet</button></form></div>
+  ${ks.map(k=>`<div class="c gap"><div class="row"><h2 class="kid">${esc(k.name)}</h2><b>${inr(k.balance)} left</b></div><div class="bar"><i style="width:${Math.max(0,Math.min(100,k.balance/(k.allowance||1)*100))}%"></i></div>
+  <form data-id="${+k.id}" onsubmit="kSpend(event)"><select name="category">${Object.keys(k.limits).map(c=>`<option>${esc(c)}</option>`).join("")}</select><input name="amount" type="number" min="1" step="any" placeholder="Amount ₹" required><button class="b">Log a spend</button><button type="button" class="b g" onclick="allowance(${+k.id})">Add monthly allowance</button></form>
+  <div class="m">This month: ${Object.entries(k.limits).map(([c,l])=>{const u=(k.spent_this_month||{})[c]||0;return`<span class="${u>l?"warn":""}">${esc(c)} ${inr(u)}/${inr(l)}</span>`}).join(" · ")}</div>
+  <form data-id="${+k.id}" onsubmit="kGoal(event)"><input name="title" placeholder="Savings goal, e.g. Headphones" required><input name="target" type="number" min="1" placeholder="Target ₹" required><button class="b g">Add goal</button></form>
+  ${k.goals.map(g=>`<div class="row"><span>${esc(g.title)}</span><span class="m">${inr(g.saved)} of ${inr(g.target)}</span><button class="b g" onclick="goalSave(${+k.id},${+g.id})">Save ₹100</button></div><div class="bar"><i style="width:${Math.min(100,g.saved/g.target*100)}%"></i></div>`).join("")}</div>`).join("")}`}
+};
+
+// ---------- actions ----------
+const addTx=guard(async e=>{const f=e.target;await post("/transactions",{date:f.date.value,description:f.description.value.trim(),amount:+f.amount.value,category:f.category.value||null,txn_ref:f.txn_ref.value.trim(),is_income:f.income.checked}).then(r=>toast(r.added?"Transaction saved":"Duplicate skipped"));draw()});
+async function upload(i){const f=i.files[0];if(!f)return;const fd=new FormData();fd.append("file",f);try{const r=await api("/transactions/upload",{method:"POST",body:fd});toast(r.added+" added, "+r.skipped_duplicates+" duplicates skipped");draw()}catch(x){toast(x.message,true)}}
+const verify=guard(async e=>{const f=e.target;await post("/transactions/verify",{txn_ref:f.txn_ref.value.trim(),otp:f.otp.value.trim()});toast("Payment verified");draw()});
+async function setBudget(c,v){try{await api("/budgets",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:c,limit_amount:+v})});toast("Budget saved")}catch(x){toast(x.message,true)}}
+const addBudget=guard(async e=>{await api("/budgets",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:e.target.category.value,limit_amount:+e.target.limit.value})});draw()});
+const addKid=guard(async e=>{const f=e.target;await post("/children",{name:f.name.value.trim(),allowance:+f.allowance.value,parent_consent:f.pc.checked,child_assent:f.ca.checked});toast("Wallet created");draw()});
+const kSpend=guard(async e=>{const f=e.target,id=f.dataset.id;const r=await post(`/children/${id}/spend`,{category:f.category.value,amount:+f.amount.value});toast(r.coaching,r.over_limit);draw()});
+const kGoal=guard(async e=>{const f=e.target,id=f.dataset.id;await post(`/children/${id}/goals`,{title:f.title.value.trim(),target:+f.target.value});draw()});
+async function allowance(id){try{await post(`/children/${id}/allowance`,{});toast("Allowance added");draw()}catch(x){toast(x.message,true)}}
+async function goalSave(id,g){try{await api(`/children/${id}/goals/${g}/save?amount=100`,{method:"POST"});draw()}catch(x){toast(x.message,true)}}
+
+// ---------- shell ----------
+let seq=0;
+async function draw(){
+  const my=++seq,hd=$("hd"),v=$("v");
+  if(!token){hd.innerHTML=`<div class="top"><div><h1>FamilyFinance Pro</h1><p>Track spending, time your purchases, and teach kids to manage money.</p></div></div>`;v.innerHTML=loginView();return}
+  hd.innerHTML=`<div class="top"><div><h1>FamilyFinance Pro</h1><p>Track spending, time your purchases, and teach kids to manage money.</p></div><div class="m" style="text-align:right">${esc(who)}<br><button class="link" onclick="logout()">Log out</button></div></div>
+   <nav role="tablist">${TABS.map(t=>`<button role="tab" aria-selected="${t===tab}" onclick="go('${t}')">${t}</button>`).join("")}</nav>`;
+  v.innerHTML='<div class="spin">Loading…</div>';
+  try{const html=await V[tab]();if(my===seq)v.innerHTML=html}
+  catch(x){if(my===seq&&token)v.innerHTML=`<div class="c"><h2>Could not load this page</h2><p class="m">${esc(x.message)}</p><button class="b" onclick="draw()">Retry</button></div>`}
+}
+function go(t){tab=t;store.set("ffp_tab",t);draw()}
+draw();
+</script></body></html>
