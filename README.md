@@ -4,6 +4,9 @@ A full-stack family budget platform: it cleans messy bank statements, categorize
 spots unusual spends, advises **what to buy, when, and where**, and includes a consent-based
 **money wallet for children**.
 
+**Live demo:** https://family-budget-planning-analysis-1.onrender.com
+Click **Try the demo family** (login `demo@familyfinance.dev` / `demo1234`). It runs on a free Render plan, so the first load after a quiet period can take 30-50 seconds while the service wakes up.
+
 > **For recruiters (30-second version):** I built the whole data journey a data analyst owns:
 > messy raw data -> cleaning -> model -> forecast -> API -> decision a family can act on.
 > Every file starts with a plain-English "Recruiter note" saying what it does and why.
@@ -42,7 +45,7 @@ spots unusual spends, advises **what to buy, when, and where**, and includes a c
 The backend serves the website too, so there is nothing else to start. On first boot it trains the
 categorizer, creates the demo family and loads a year of sample spending and prices.
 
-**Deploy on Render (the one-step way)**
+**Deploy on Render** (this is how the live demo runs)
 1. Push this repo to GitHub. In Render choose **New + > Blueprint** and pick the repo (`render.yaml` does the rest), **or** create a Web Service by hand with *Runtime* Docker (or Python), *Root Directory* `backend`.
    Python runtime: build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`.
 2. Open the service URL. Click **Try the demo family**, or create your own account and use **Load sample data**.
@@ -85,6 +88,7 @@ Please read these honestly:
 
 - Demo data and prices are synthetic. Real bills (OCR) would give store-level prices.
 - Tighten CORS and use a proper secret before any real deployment; add database migrations (Alembic).
-- Next: receipt OCR, SMS parsing, Account Aggregator sandbox, Prophet/SARIMA for seasonal items, a redesigned front end.
+- The free hosting plan sleeps when idle, and without a `DATABASE_URL` accounts you create reset when it sleeps (the demo family is rebuilt automatically).
+- Next: receipt OCR, SMS parsing, Account Aggregator sandbox, Prophet/SARIMA for seasonal items, charts and a mobile app shell for the front end.
 
 *Educational project. Insights are informational, not financial advice.*
