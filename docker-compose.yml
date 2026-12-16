@@ -1,0 +1,15 @@
+# Recruiter note: one command (docker compose up) starts the database and the app (API + website + demo data).
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: ffp, POSTGRES_PASSWORD: ffp, POSTGRES_DB: ffp}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://ffp:ffp@db:5432/ffp
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+    depends_on: [db]
+    ports: ["8000:8000"]   # website + API docs at http://localhost:8000 (the app creates the demo family itself)
+volumes:
+  pgdata:
